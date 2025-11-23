@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AudioLink · Admin Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              "sound-cyan": "#55d7ff",
+              "sound-purple": "#9f5cff",
+              "sound-blue": "#2f46ff",
+              "sound-surface": "#f7f9fc",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: linear-gradient(160deg, #f5f7ff 0%, #ffffff 45%);
+        color: #101828;
+      }
+      .admin-hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at top right, rgba(47, 70, 255, 0.08), transparent 55%);
+        pointer-events: none;
+      }
+      .sound-wave-bar {
+        animation: sound-wave 1s ease-in-out infinite;
+        transform-origin: bottom center;
+      }
+      @keyframes sound-wave {
+        0%, 100% {
+          transform: scaleY(0.6);
+          opacity: 0.6;
+        }
+        50% {
+          transform: scaleY(1);
+          opacity: 1;
+        }
+      }
+      .scan-toast {
+        transition: opacity 0.4s ease;
+      }
+      .scan-overlay {
+        backdrop-filter: blur(12px);
+      }
+      .gradient-text {
+        background: linear-gradient(90deg, #55d7ff, #9f5cff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+    </style>
+  </head>
+  <body class="antialiased" data-page="admin">
+    <header class="sticky top-0 z-30 border-b border-white/40 bg-white/80 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+        <a href="./" class="flex items-center gap-2 text-xl font-semibold text-slate-900">
+          <span class="text-2xl">🔊</span>
+          AudioLink
+        </a>
+        <nav class="hidden items-center gap-6 text-sm md:flex text-slate-500">
+          <a href="#overview" class="hover:text-slate-800">Overview</a>
+          <a href="#creation" class="hover:text-slate-800">Create Link</a>
+          <a href="#analytics" class="hover:text-slate-800">Analytics</a>
+          <a href="#history" class="hover:text-slate-800">History</a>
+        </nav>
+        <div class="flex items-center gap-3">
+          <div id="header-user" class="flex items-center gap-3 rounded-full border border-slate-100 bg-white/80 px-4 py-2 text-sm font-medium text-slate-700 shadow-sm">
+            <span id="header-user-email"></span>
+            <button id="header-logout" class="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-500 hover:text-slate-800">
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto flex w-full max-w-6xl flex-col gap-12 px-6 py-12">
+      <div id="checkout-success-card" class="hidden rounded-3xl border border-emerald-100 bg-emerald-50/80 p-6 shadow-lg shadow-emerald-500/10">
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-semibold uppercase tracking-wide text-emerald-500">Payment confirmed</p>
+            <h2 class="mt-1 text-2xl font-semibold text-emerald-900">Welcome to AudioLink Pro</h2>
+            <p class="mt-2 text-sm text-emerald-700">
+              Your subscription is active. You're all set to keep creating.
+            </p>
+          </div>
+          <button type="button" id="checkout-success-dismiss" class="inline-flex items-center justify-center rounded-full border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:border-emerald-300 self-start">
+            Dismiss
+          </button>
+        </div>
+      </div>
+      <div id="checkout-cancel-card" class="hidden rounded-3xl border border-rose-100 bg-rose-50/80 p-6 shadow-lg shadow-rose-500/10">
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p class="text-sm font-semibold uppercase tracking-wide text-rose-500">Checkout cancelled</p>
+            <h2 class="mt-1 text-2xl font-semibold text-rose-900">You exited the payment flow</h2>
+            <p class="mt-2 text-sm text-rose-700">Retry any time to unlock Pro features.</p>
+          </div>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <button type="button" data-upgrade-plan="pro" class="inline-flex items-center justify-center rounded-full bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-700">
+              Retry Checkout
+            </button>
+            <button type="button" id="checkout-cancel-dismiss" class="inline-flex items-center justify-center rounded-full border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 hover:border-rose-300">
+              Dismiss
+            </button>
+          </div>
+        </div>
+      </div>
+      <section id="overview" class="relative overflow-hidden rounded-3xl bg-white/90 p-10 shadow-xl shadow-slate-900/5 admin-hero">
+        <div class="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+          <div class="space-y-6">
+            <p class="inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <span>Admin Control Center</span>
+              <span
+                id="dashboard-plan-pill"
+                class="rounded-full bg-white/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-600"
+                >Free</span
+              >
+            </p>
+            <h1 class="text-4xl font-semibold leading-tight text-slate-900">
+              Manage your <span class="gradient-text">sound links</span> with real-time insights.
+            </h1>
+            <p class="text-base text-slate-600">
+              Generate new AudioLink signatures, monitor performance, and keep track of every sound-based experience from a unified dashboard.
+            </p>
+            <div class="flex flex-wrap gap-4">
+              <div class="rounded-2xl border border-slate-100 bg-sound-surface px-6 py-4">
+                <p class="text-xs uppercase tracking-wide text-slate-400">Total generated</p>
+                <p id="dashboard-total-links" class="text-3xl font-semibold text-slate-900">0</p>
+              </div>
+              <div class="rounded-2xl border border-slate-100 bg-sound-surface px-6 py-4">
+                <p class="text-xs uppercase tracking-wide text-slate-400">Last generated</p>
+                <p id="dashboard-last-generated" class="text-base font-semibold text-slate-900">—</p>
+              </div>
+              <div class="rounded-2xl border border-slate-100 bg-sound-surface px-6 py-4">
+                <p class="text-xs uppercase tracking-wide text-slate-400">Mode</p>
+                <p id="dashboard-mode-label" class="text-base font-semibold text-slate-900">Audible</p>
+              </div>
+              <div class="rounded-2xl border border-slate-100 bg-sound-surface px-6 py-4">
+                <p class="text-xs uppercase tracking-wide text-slate-400">Last scan result</p>
+                <p id="dashboard-last-result" class="text-sm font-semibold text-slate-900">None</p>
+              </div>
+              <div class="rounded-2xl border border-slate-100 bg-sound-surface px-6 py-4">
+                <p class="text-xs uppercase tracking-wide text-slate-400">Next payment</p>
+                <p id="dashboard-next-payment" class="text-base font-semibold text-slate-900">—</p>
+              </div>
+            </div>
+          </div>
+          <div class="w-full max-w-xs rounded-3xl border border-white/60 bg-white/80 p-6 shadow-lg shadow-slate-900/5">
+            <p class="text-sm font-medium text-slate-600">Need to decode?</p>
+            <p class="mt-2 text-xs text-slate-500">
+              Launch the scanner to capture nearby AudioLink transmissions.
+            </p>
+            <button
+              id="dashboard-scan-button"
+              class="mt-6 inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-sound-blue via-sound-purple to-sound-cyan px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-sound-blue/20 hover:opacity-90"
+            >
+              Launch scanner
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="creation" class="space-y-6">
+        <div class="rounded-3xl border border-slate-100 bg-white p-8 shadow-lg shadow-slate-900/5">
+            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <h2 class="text-2xl font-semibold text-slate-900">Create a sound link</h2>
+                <p class="text-sm text-slate-500">Encode copy or URLs into AudioLink signatures ready for sharing.</p>
+              </div>
+              <div class="inline-flex items-center rounded-full border border-slate-100 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-500">
+                <span id="mode-toggle-label">Audible Mode</span>
+              </div>
+            </div>
+
+            <div class="mt-6 space-y-5">
+              <div class="flex gap-2 rounded-full bg-slate-50 p-1 text-sm font-medium text-slate-500">
+                <button id="mode-audible" class="flex-1 rounded-full bg-white px-3 py-2 text-slate-800 shadow-sm">Audible</button>
+                <button id="mode-ultrasound" class="flex-1 rounded-full px-3 py-2 hover:text-slate-700">Ultrasound</button>
+              </div>
+              <textarea
+                id="new-encode-input"
+                rows="5"
+                class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-inner focus:border-sound-blue focus:outline-none focus:ring-2 focus:ring-sound-blue/30"
+                placeholder="Paste a link or write a short message to encode…"
+              ></textarea>
+              <div class="space-y-2 rounded-2xl border border-slate-100 bg-slate-50/80 px-4 py-4">
+                <div class="flex items-center justify-between text-sm font-medium text-slate-600">
+                  <label for="encode-volume-slider">Output loudness</label>
+                  <span id="encode-volume-value" class="text-xs font-semibold text-slate-500">100%</span>
+                </div>
+                <input
+                  type="range"
+                  id="encode-volume-slider"
+                  min="40"
+                  max="160"
+                  step="5"
+                  value="100"
+                  class="h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-sound-blue"
+                  aria-label="Adjust output loudness"
+                />
+                <p class="text-xs text-slate-400">Scale the generated waveform before playback and download.</p>
+              </div>
+              <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+                <button
+                  id="new-generate-sound"
+                  class="flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:opacity-90"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-3A2.25 2.25 0 008.25 5.25V9m-3 3h13.5M5.25 12v6a2.25 2.25 0 002.25 2.25h9a2.25 2.25 0 002.25-2.25v-6" />
+                  </svg>
+                  Generate sound
+                </button>
+                <button
+                  id="new-play-sound"
+                  class="flex items-center justify-center gap-2 rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M6 4l15 8-15 8z" />
+                  </svg>
+                  Play
+                </button>
+                <button
+                  id="new-download-sound"
+                  class="flex items-center justify-center gap-2 rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
+                  disabled
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                  </svg>
+                  Download
+                </button>
+                <button
+                  id="new-loop-sound"
+                  class="flex items-center justify-center gap-2 rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
+                  type="button"
+                  disabled
+                  aria-pressed="false"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 12a8 8 0 0113.856-4.856M20 12a8 8 0 01-13.856 4.856M12 6v6l3 3" />
+                  </svg>
+                  <span data-loop-label>Loop in background</span>
+                </button>
+              </div>
+              <audio id="new-preview-audio" class="hidden w-full rounded-2xl border border-slate-200 bg-slate-50 p-3" controls></audio>
+            </div>
+          </div>
+        <div class="rounded-3xl border border-slate-100 bg-white p-8 shadow-lg shadow-slate-900/5">
+          <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h3 class="text-lg font-semibold text-slate-900">Recent created links</h3>
+              <p class="text-sm text-slate-500">Your latest encoded links with quick actions.</p>
+            </div>
+            <span id="encode-history-count" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">0 items</span>
+          </div>
+          <ul id="encode-history-list" class="mt-6 space-y-4"></ul>
+          <p id="encode-history-empty" class="mt-6 text-sm text-slate-400">
+            No generated links yet. Create your first sound link to see it here.
+          </p>
+        </div>
+      </section>
+
+      <section id="history" class="space-y-8">
+        <div class="rounded-3xl border border-slate-100 bg-white p-8 shadow-lg shadow-slate-900/5" id="analytics">
+          <h3 class="text-lg font-semibold text-slate-900">Engagement insights</h3>
+          <p class="mt-2 text-sm text-slate-500">Track how your audience interacts with sound-based experiences.</p>
+          <div class="mt-6 grid gap-4 md:grid-cols-3">
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs uppercase tracking-wide text-slate-400">Top campaign</p>
+              <p class="mt-2 text-sm font-semibold text-slate-800">Ambient Retail Launch</p>
+              <span class="mt-3 inline-flex rounded-full bg-sound-cyan/15 px-3 py-1 text-xs font-semibold text-sound-blue">1.4k scans</span>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs uppercase tracking-wide text-slate-400">Conversion rate</p>
+              <p class="mt-2 text-sm font-semibold text-slate-800">52%</p>
+              <span class="mt-3 inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-600">+8% vs last week</span>
+            </div>
+            <div class="rounded-2xl bg-slate-50 p-4">
+              <p class="text-xs uppercase tracking-wide text-slate-400">Active transmitters</p>
+              <p class="mt-2 text-sm font-semibold text-slate-800">12 devices</p>
+              <span class="mt-3 inline-flex rounded-full bg-sound-purple/15 px-3 py-1 text-xs font-semibold text-sound-purple">Live</span>
+            </div>
+          </div>
+          <div class="mt-6 rounded-2xl border border-slate-100 bg-slate-50 p-6">
+            <h4 class="text-sm font-semibold text-slate-800">Best practices</h4>
+            <ul class="mt-3 space-y-2 text-sm text-slate-500">
+              <li>• Keep transmission sessions under 30 seconds for clarity.</li>
+              <li>• Use ultrasound mode in quiet environments or close range.</li>
+              <li>• Provide visual confirmation so listeners know when to scan.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="rounded-3xl border border-slate-100 bg-white p-8 shadow-lg shadow-slate-900/5">
+          <h3 class="text-lg font-semibold text-slate-900">Session details</h3>
+          <div class="mt-4 space-y-3 text-sm text-slate-500">
+            <p><span class="font-semibold text-slate-700">Signed in:</span> <span id="dashboard-user-email">—</span></p>
+            <p><span class="font-semibold text-slate-700">Active mode:</span> <span data-mode-label-secondary>Audible</span></p>
+            <p><span class="font-semibold text-slate-700">Last result:</span> <span data-last-result-secondary>None</span></p>
+          </div>
+          <button
+            id="quick-scan"
+            class="mt-5 inline-flex w-full items-center justify-center rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:border-slate-300"
+          >
+            Quick scan
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-white/60 bg-white/70">
+      <div class="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
+        <p>&copy; <span id="footer-year"></span> AudioLink. Built for immersive experiences.</p>
+        <div class="flex items-center gap-4">
+          <a href="./index.html" class="hover:text-slate-800">Back to scanner</a>
+          <a href="/support" class="hover:text-slate-800">Support</a>
+          <a href="/status" class="hover:text-slate-800">Status</a>
+        </div>
+      </div>
+    </footer>
+
+    <div
+      id="scan-overlay"
+      aria-hidden="true"
+      class="scan-overlay fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/60 px-4 py-10"
+    >
+      <div class="relative w-full max-w-lg rounded-3xl bg-white p-8 shadow-2xl shadow-slate-900/20">
+        <button
+          class="absolute right-6 top-6 rounded-full border border-slate-200 p-2 text-slate-500 hover:text-slate-800"
+          type="button"
+          data-scan-action="close"
+          aria-label="Close scanner"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+
+        <div class="space-y-8">
+          <div class="text-center space-y-2">
+            <p class="text-sm uppercase tracking-wide text-slate-400">Audio scanner</p>
+            <h3 class="text-2xl font-semibold text-slate-900">Listening for sound links</h3>
+            <p id="scan-status" class="text-sm text-slate-500">Position your device near the audio source.</p>
+          </div>
+
+          <div class="relative flex items-center justify-center">
+            <div class="flex h-24 items-end gap-1">
+              <div data-scan-wave class="sound-wave-bar h-12 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-20 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-14 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-22 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-16 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-24 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-18 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-26 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-14 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-20 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-12 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-22 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-16 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-24 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-18 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-26 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-20 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-14 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-22 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+              <div data-scan-wave class="sound-wave-bar h-16 w-2 rounded-full bg-gradient-to-t from-sound-blue/30 to-sound-purple/70"></div>
+            </div>
+          </div>
+
+          <div class="text-center text-sm font-medium text-slate-600">
+            <span id="scan-countdown">30s remaining</span>
+          </div>
+
+          <div class="space-y-6">
+            <div id="scan-state-scanning" class="space-y-4">
+              <div class="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">
+                Keep your speaker within 1 meter for best results. Switching between audible and ultrasonic modes is automatic.
+              </div>
+              <div class="flex flex-col gap-3 sm:flex-row">
+                <button
+                  id="scan-stop-button"
+                  class="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:opacity-90"
+                >
+                  Stop Listening
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:border-slate-300"
+                  data-scan-action="close"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <div id="scan-state-success" class="hidden space-y-4">
+              <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                <p class="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Sound link detected!
+                </p>
+                <p id="scan-result-text" class="mt-3 break-words text-sm text-emerald-800"></p>
+              </div>
+              <div class="flex flex-col gap-3 sm:flex-row">
+                <button
+                  id="scan-open-link"
+                  data-url=""
+                  class="hidden flex-1 rounded-full bg-gradient-to-r from-sound-cyan to-sound-purple px-5 py-3 text-sm font-semibold text-white hover:opacity-90"
+                >
+                  Open Link
+                </button>
+                <button
+                  type="button"
+                  class="flex-1 rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:border-slate-300"
+                  data-scan-action="close"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+
+            <div id="scan-state-timeout" class="hidden space-y-4">
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <p class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l2 2m6-2a8 8 0 11-16 0 8 8 0 0116 0z" />
+                  </svg>
+                  No sound link detected
+                </p>
+                <p class="mt-3 text-sm text-slate-500">
+                  Make sure the transmitting device is playing the AudioLink sequence and try again.
+                </p>
+              </div>
+              <div class="flex flex-col gap-3 sm:flex-row">
+                <button
+                  id="scan-try-again"
+                  class="flex-1 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:opacity-90"
+                >
+                  Try Again
+                </button>
+                <button
+                  type="button"
+                  class="flex-1 rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:border-slate-300"
+                  data-scan-action="close"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="scan-toast"
+      class="scan-toast pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900/90 px-4 py-2 text-sm font-medium text-white opacity-0 shadow-lg"
+    >
+      <span id="scan-toast-message"></span>
+    </div>
+
+    <script>
+      document.getElementById("footer-year").textContent = new Date().getFullYear();
+      document.getElementById("quick-scan")?.addEventListener("click", () => {
+        document.getElementById("dashboard-scan-button")?.click();
+      });
+    </script>
+    <script src="../vendor/ggwave.js?v=20251030"></script>
+    <script src="../new.js?v=20251030" defer></script>
+  </body>
+</html>

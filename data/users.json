@@ -1,0 +1,20 @@
+[
+  {
+    "id": "b6579afbfcc0600b30d8",
+    "email": "demo@example.com",
+    "passwordHash": "5cfa7dcee91a57d0750bacafbb905143:04ecf56c44d88129b8c2fb9fe0c8315424f7e770ea05ca02026befcda9ed44cb689a5dc48fd1fd524f959d7583829762dbf121532df8527e9fc15573b9221540",
+    "createdAt": "2025-10-24T17:38:27.122Z"
+  },
+  {
+    "id": "777f176549be37705d85",
+    "email": "daniil.soloviov@ralabs.org",
+    "passwordHash": "c421e71b4ee9ced13bcae01b775bca31:2645a44ee65bc965f233ec39900d1a8533b12a03abf8abebdbb3b94b0e0fe8ea2f0273ba3ac98d70f79755c0fc67606688782cc106ec653d904b8b529a78ce54",
+    "createdAt": "2025-10-24T17:53:00.558Z"
+  },
+  {
+    "id": "3231dcbae25cc28da2d1",
+    "email": "audiolink74@gmail.com",
+    "passwordHash": "283524f15e30e1f91a67910d4291b273:2516949ebb1d4def992310577f5c6edf11a4dd5608e0e06159c624fa8fdd099875afcfa61a848263906f85350b10afc0ce9c361be78e1e65bdbf6daddbf0f270",
+    "createdAt": "2025-10-24T18:57:19.657Z"
+  }
+]
